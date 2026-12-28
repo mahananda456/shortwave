@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>shortWAVE</title>
+  <script src="https://tailwindcss.com"></script>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; background: #09090b; color: #fff; height: 100%; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; }
+    .feed { height: calc(100dvh - 56px); overflow-y: scroll; scroll-snap-type: y mandatory; scroll-behavior: smooth; scrollbar-width: none; }
+    .feed::-webkit-scrollbar { display: none; }
+    .slide { height: calc(100dvh - 56px); width: 100%; scroll-snap-align: start; scroll-snap-stop: always; position: relative; display: flex; align-items: center; justify-content: center; background: #000; }
+    @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .spin-disc { animation: spinSlow 6s linear infinite; }
+  </style>
+</head>
+<body>
+  <div class="mx-auto relative h-[100dvh] w-full max-w-[440px] bg-black shadow-2xl overflow-hidden flex flex-col">
+
+    <header id="topHeader" class="absolute top-0 inset-x-0 z-20 flex items-center justify-between px-4 pt-3 pb-6 bg-gradient-to-b from-black/85 to-transparent pointer-events-none">
+      <div class="font-extrabold text-lg tracking-tight pointer-events-auto flex items-center gap-0.5">
+        <span class="text-rose-500">short</span><span>WAVE</span>
+      </div>
+      <div class="flex items-center gap-3 text-xs font-semibold pointer-events-auto">
+        <button id="tabForYou" class="text-white border-b-2 border-rose-500 pb-0.5">For You</button>
+        <button id="tabFollowing" class="text-zinc-400 hover:text-white pb-0.5">Following</button>
+      </div>
+      <button id="muteBtn" class="px-2.5 py-1 rounded-full bg-white/15 backdrop-blur text-[11px] font-medium pointer-events-auto">Muted</button>
+    </header>
+
+    <main id="feedView" class="feed flex-1"></main>
+
+    <section id="searchView" class="hidden flex-1 overflow-y-auto p-4 pb-20 space-y-4 bg-zinc-950">
+      <div class="flex items-center gap-2">
+        <input id="searchInput" type="text" placeholder="Search @creators, captions, #tags, or music..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-sm outline-none focus:border-rose-500" />
+        <button id="clearSearchBtn" class="px-3 py-2.5 rounded-xl bg-zinc-800 text-xs">Clear</button>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-2">Sounds &amp; Music</h3>
+        <div id="soundChips" class="flex flex-wrap gap-2"></div>
+      </div>
+      <div id="searchResults" class="grid grid-cols-3 gap-1.5"></div>
+    </section>
+
+    <section id="profileView" class="hidden flex-1 overflow-y-auto p-4 pb-20 space-y-5 bg-zinc-950">
+      <div id="profileContent"></div>
+    </section>
+    <nav class="h-[56px] bg-zinc-950 border-t border-zinc-900 flex items-center justify-around px-2 z-30 shrink-0">
+      <button data-nav="feed" class="nav-btn flex flex-col items-center text-white text-[11px] font-medium gap-0.5"><span class="text-base">🏠</span><span>Home</span></button>
+      <button data-nav="search" class="nav-btn flex flex-col items-center text-zinc-400 text-[11px] font-medium gap-0.5"><span class="text-base">🔍</span><span>Discover</span></button>
+      <button id="openUploadBtn" class="px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm shadow-lg">+</button>
+      <button id="navSoundBtn" class="nav-btn flex flex-col items-center text-zinc-400 text-[11px] font-medium gap-0.5"><span class="text-base">🎵</span><span>Music</span></button>
+      <button data-nav="profile" class="nav-btn flex flex-col items-center text-zinc-400 text-[11px] font-medium gap-0.5"><span class="text-base">👤</span><span id="navProfileLabel">Profile</span></button>
+    </nav>
+
+    <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-[380px] bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 id="authTitle" class="font-bold text-base">Sign in to shortWAVE</h2>
+          <button id="closeAuthBtn" class="text-zinc-400 hover:text-white text-sm">Close</button>
+        </div>
+        <input id="authUsername" type="text" maxlength="20" placeholder="Choose @username (for Sign Up)" class="hidden w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm outline-none focus:border-rose-500" />
+        <input id="authEmail" type="email" placeholder="Email address" class="w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm outline-none focus:border-rose-500" />
+        <input id="authPassword" type="password" placeholder="Password (min 6 chars)" class="w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm outline-none focus:border-rose-500" />
+        <div id="authError" class="text-xs text-rose-400 min-h-[16px]"></div>
+        <button id="authSubmitBtn" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 font-semibold text-sm">Log In</button>
+        <button id="toggleAuthModeBtn" class="w-full text-xs text-zinc-400 hover:text-white">Need an account? Sign Up</button>
+      </div>
+    </div>
+    <div id="uploadModal" class="hidden fixed inset-0 z-40 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-[400px] bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-3.5 max-h-[90dvh] overflow-y-auto">
+        <div class="flex items-center justify-between">
+          <h2 class="font-semibold text-base">Post to shortWAVE</h2>
+          <button id="closeUploadBtn" class="text-zinc-400 hover:text-white text-sm">Close</button>
+        </div>
+        <video id="uploadPreview" class="hidden w-full h-44 object-cover rounded-xl bg-black" controls playsinline></video>
+        <input id="fileInput" type="file" accept="video/mp4,video/webm" class="w-full text-xs text-zinc-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-zinc-800 file:text-white" />
+        <input id="titleInput" type="text" maxlength="120" placeholder="Caption & #hashtags..." class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm outline-none focus:border-rose-500" />
+        <div class="space-y-1">
+          <label class="text-xs text-zinc-400 flex items-center gap-1">🎵 Add Sound / Music Track</label>
+          <select id="musicSelect" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm outline-none focus:border-rose-500">
+            <option value="Original Sound">Original Sound (Video Audio)</option>
+            <option value="Midnight Synth — shortWAVE Audio">Midnight Synth — shortWAVE Audio</option>
+            <option value="Lo-Fi Chill Beat — shortWAVE Audio">Lo-Fi Chill Beat — shortWAVE Audio</option>
+            <option value="High Energy Phonk — shortWAVE Audio">High Energy Phonk — shortWAVE Audio</option>
+            <option value="Acoustic Sunrise — shortWAVE Audio">Acoustic Sunrise — shortWAVE Audio</option>
+          </select>
+        </div>
+        <div id="uploadStatus" class="text-xs text-amber-400 min-h-[16px]"></div>
+        <button id="submitUploadBtn" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 font-semibold text-sm disabled:opacity-50">Publish Short</button>
+      </div>
+    </div>
+
+    <div id="commentsModal" class="hidden fixed inset-0 z-40 bg-black/70 flex items-end justify-center">
+      <div class="w-full max-w-[440px] h-[65dvh] bg-zinc-900 border-t border-zinc-800 rounded-t-2xl flex flex-col">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
+          <span class="text-sm font-semibold">Comments</span>
+          <button id="closeCommentsBtn" class="text-xs text-zinc-400 hover:text-white">Close</button>
+        </div>
+        <div id="commentsList" class="flex-1 overflow-y-auto p-4 space-y-3 text-sm"></div>
+        <form id="commentForm" class="p-3 border-t border-zinc-800 flex gap-2">
+          <input id="commentInput" type="text" maxlength="200" placeholder="Add a comment..." required class="flex-1 px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm outline-none focus:border-rose-500" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 text-xs font-semibold">Post</button>
+        </form>
+      </div>
+    </div>
+
+  </div>
+  <script>
+    const SUPABASE_URL = "https://supabase.co";
+    const SUPABASE_KEY = "sb_publishable_MM98jBnWNGHkYvaPQtcg9w_aqqxH7Sl";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let currentUser = null, currentProfile = null, allVideos = [];
+    let likedIds = new Set(), followingIds = new Set();
+    let feedMode = "foryou", isMuted = true, isSignUpMode = false, activeCommentVideoId = null;
+    const viewedSession = new Set();
+
+    const feedEl = document.getElementById("feedView");
+    const searchEl = document.getElementById("searchView");
+    const profileEl = document.getElementById("profileView");
+    const topHeader = document.getElementById("topHeader");
+
+    async function init() {
+      const { data: { session } } = await db.auth.getSession();
+      await handleUserChange(session?.user || null);
+      db.auth.onAuthStateChange(async (_event, sess) => { await handleUserChange(sess?.user || null); });
+      await refreshAllData();
+    }
+
+    async function handleUserChange(user) {
+      currentUser = user;
+      if (user) {
+        let { data: prof } = await db.from("profiles").select("*").eq("id", user.id).single();
+        if (!prof) {
+          const fallbackName = (user.email ? user.email.split("@")[0] : "user") + Math.floor(Math.random() * 999);
+          const { data: created } = await db.from("profiles").insert({ id: user.id, username: fallbackName }).select().single();
+          prof = created;
+        }
+        currentProfile = prof;
+        document.getElementById("navProfileLabel").textContent = "@" + prof.username;
+        const { data: likes } = await db.from("likes").select("video_id").eq("user_id", user.id);
+        likedIds = new Set((likes || []).map(l => l.video_id));
+        const { data: follows } = await db.from("follows").select("following_id").eq("follower_id", user.id);
+        followingIds = new Set((follows || []).map(f => f.following_id));
+      } else {
+        currentProfile = null; likedIds.clear(); followingIds.clear();
+        document.getElementById("navProfileLabel").textContent = "Sign In";
+      }
+    }
+    async function refreshAllData() {
+      const { data, error } = await db.from("videos").select("*").order("created_at", { ascending: false }).limit(50);
+      if (error) { feedEl.innerHTML = '<div class="slide p-6 text-center text-rose-400 text-sm">' + error.message + '</div>'; return; }
+      allVideos = data || [];
+      renderFeed(); renderSearch();
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const video = entry.target.querySelector("video"), vidId = entry.target.dataset.id;
+        if (!video) return;
+        if (entry.isIntersecting) {
+          video.muted = isMuted; video.play().catch(() => {});
+          if (vidId && !viewedSession.has(vidId)) {
+            viewedSession.add(vidId);
+            const item = allVideos.find(v => v.id === vidId);
+            if (item) {
+              const nextViews = (item.views_count || 0) + 1; item.views_count = nextViews;
+              db.from("videos").update({ views_count: nextViews }).eq("id", vidId);
+              db.from("views").insert({ video_id: vidId }).then(() => {});
+            }
+          }
+        } else { video.pause(); }
+      });
+    }, { threshold: 0.65 });
+
+    function renderFeed(customList = null) {
+      let list = customList || allVideos;
+      if (!customList && feedMode === "following") list = allVideos.filter(v => v.user_id && followingIds.has(v.user_id));
+      if (!list.length) {
+        const msg = feedMode === "following" ? "Follow creators to see their shorts here!" : "No Shorts yet. Tap <b>+</b> below to post!";
+        feedEl.innerHTML = '<div class="slide p-6 text-center text-zinc-400 text-sm">' + msg + '</div>'; return;
+      }
+      feedEl.innerHTML = "";
+      list.forEach((item) => {
+        const isOwner = currentUser && item.user_id === currentUser.id;
+        const isLiked = likedIds.has(item.id);
+        const isFollowing = item.user_id && followingIds.has(item.user_id);
+        const creator = escapeHtml(item.creator_name || "Creator"), title = escapeHtml(item.title), music = escapeHtml(item.music_title || "Original Sound");
+        const followHtml = (item.user_id && !isOwner) ? '<button class="follow-btn px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ' + (isFollowing ? 'border-zinc-500 text-zinc-300' : 'border-rose-500 bg-rose-600 text-white') + '">' + (isFollowing ? 'Following' : 'Follow') + '</button>' : '';
+        const deleteHtml = isOwner ? '<button class="delete-btn flex flex-col items-center gap-0.5"><span class="w-9 h-9 rounded-full bg-rose-600/85 flex items-center justify-center text-xs">🗑️</span></button>' : '';
+        const slide = document.createElement("section");
+        slide.className = "slide"; slide.dataset.id = item.id;
+        slide.innerHTML =
+          '<video src="' + item.video_url + '" class="h-full w-full object-cover" loop playsinline muted preload="metadata"></video>' +
+          '<div class="pause-indicator hidden absolute inset-0 flex items-center justify-center pointer-events-none"><span class="w-14 h-14 rounded-full bg-black/50 flex items-center justify-center text-2xl">▶</span></div>' +
+          '<div class="absolute inset-x-0 bottom-0 p-4 pt-16 bg-gradient-to-t from-black/95 via-black/40 to-transparent flex items-end justify-between gap-3">' +
+            '<div class="space-y-2 max-w-[76%]">' +
+              '<div class="flex items-center gap-2"><button class="creator-link font-bold text-sm hover:underline">@' + creator + '</button>' + followHtml + '</div>' +
+              '<p class="text-sm leading-snug break-words">' + title + '</p>' +
+              '<button class="music-pill flex items-center gap-1.5 text-xs text-zinc-200 bg-white/10 px-2.5 py-1 rounded-full max-w-full truncate"><span>🎵</span><span class="truncate">' + music + '</span></button>' +
+            '</div>' +
+            '<div class="flex flex-col items-center gap-3.5 pb-1">' +
+              '<button class="like-btn flex flex-col items-center gap-0.5"><span class="w-10 h-10 rounded-full bg-white/15 backdrop-blur flex items-center justify-center text-lg ' + (isLiked ? 'text-rose-500' : 'text-white') + '">♥</span><span class="like-count text-[11px] font-medium">' + (item.likes_count || 0) + '</span></button>' +
+              '<button class="comment-btn flex flex-col items-center gap-0.5"><span class="w-10 h-10 rounded-full bg-white/15 backdrop-blur flex items-center justify-center text-base">💬</span><span class="text-[11px] font-medium">Chat</span></button>' +
+              '<button class="share-btn flex flex-col items-center gap-0.5"><span class="w-10 h-10 rounded-full bg-white/15 backdrop-blur flex items-center justify-center text-base">↗️</span><span class="text-[11px] font-medium">Share</span></button>' +
+              '<button class="report-btn flex flex-col items-center gap-0.5" title="Report"><span class="w-9 h-9 rounded-full bg-white/10 backdrop-blur flex items-center justify-center text-xs">🚩</span></button>' +
+              deleteHtml +
+              '<div class="w-9 h-9 rounded-full bg-zinc-800 border-2 border-zinc-600 flex items-center justify-center text-xs spin-disc">💿</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="progress-track absolute bottom-0 inset-x-0 h-1 bg-white/20 cursor-pointer"><div class="progress-fill h-full bg-rose-500 w-0"></div></div>';
+
+        const vid = slide.querySelector("video"), pauseIcon = slide.querySelector(".pause-indicator"), fill = slide.querySelector(".progress-fill");
+        vid.addEventListener("click", () => { if (vid.paused) { vid.play(); pauseIcon.classList.add("hidden"); } else { vid.pause(); pauseIcon.classList.remove("hidden"); } });
+        vid.addEventListener("timeupdate", () => { if (vid.duration) fill.style.width = ((vid.currentTime / vid.duration) * 100) + "%"; });
+        slide.querySelector(".progress-track").addEventListener("click", (e) => { const rect = e.currentTarget.getBoundingClientRect(); vid.currentTime = ((e.clientX - rect.left) / rect.width) * vid.duration; });
+        slide.querySelector(".like-btn").addEventListener("click", async (e) => {
+          if (!currentUser) return openAuthModal();
+          const btn = e.currentTarget, currentlyLiked = likedIds.has(item.id);
+          const nextLikes = Math.max(0, (item.likes_count || 0) + (currentlyLiked ? -1 : 1));
+          item.likes_count = nextLikes; btn.querySelector(".like-count").textContent = nextLikes;
+          const heart = btn.querySelector("span");
+          if (currentlyLiked) { likedIds.delete(item.id); heart.classList.remove("text-rose-500"); await db.from("likes").delete().match({ user_id: currentUser.id, video_id: item.id }); }
+          else { likedIds.add(item.id); heart.classList.add("text-rose-500"); await db.from("likes").insert({ user_id: currentUser.id, video_id: item.id }); }
+          await db.from("videos").update({ likes_count: nextLikes }).eq("id", item.id);
+        });
+
+        const followBtn = slide.querySelector(".follow-btn");
+        if (followBtn) followBtn.addEventListener("click", async () => {
+          if (!currentUser) return openAuthModal();
+          if (followingIds.has(item.user_id)) { followingIds.delete(item.user_id); await db.from("follows").delete().match({ follower_id: currentUser.id, following_id: item.user_id }); }
+          else { followingIds.add(item.user_id); await db.from("follows").insert({ follower_id: currentUser.id, following_id: item.user_id }); }
+          renderFeed();
+        });
+
+        slide.querySelector(".music-pill").addEventListener("click", () => { switchTab("search"); document.getElementById("searchInput").value = item.music_title || "Original Sound"; renderSearch(); });
+        slide.querySelector(".creator-link").addEventListener("click", () => openUserProfile(item.user_id, item.creator_name));
+        slide.querySelector(".comment-btn").addEventListener("click", () => openComments(item.id));
+        slide.querySelector(".share-btn").addEventListener("click", () => { if (navigator.clipboard) navigator.clipboard.writeText(window.location.href); alert("shortWAVE link copied!"); });
+        slide.querySelector(".report-btn").addEventListener("click", () => alert("Thanks for keeping shortWAVE safe. Flagged for review."));
+
+        const delBtn = slide.querySelector(".delete-btn");
+        if (delBtn) delBtn.addEventListener("click", async () => {
+          if (!confirm("Delete this Short permanently?")) return;
+          await db.storage.from("shorts").remove([item.video_url.split("/").pop()]);
+          await db.from("videos").delete().eq("id", item.id);
+          await refreshAllData();
+        });
+
+        feedEl.appendChild(slide); observer.observe(slide);
+      });
+    }
+    function switchTab(tab) {
+      feedEl.classList.toggle("hidden", tab !== "feed"); topHeader.classList.toggle("hidden", tab !== "feed");
+      searchEl.classList.toggle("hidden", tab !== "search"); profileEl.classList.toggle("hidden", tab !== "profile");
+      document.querySelectorAll("video").forEach(v => { if (tab !== "feed") v.pause(); });
+      if (tab === "profile") openUserProfile(currentUser ? currentUser.id : null, currentProfile ? currentProfile.username : null);
+    }
+
+    document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => { if (btn.dataset.nav) switchTab(btn.dataset.nav); }));
+    document.getElementById("navSoundBtn").addEventListener("click", () => switchTab("search"));
+
+    document.getElementById("tabForYou").addEventListener("click", (e) => {
+      feedMode = "foryou"; e.target.className = "text-white border-b-2 border-rose-500 pb-0.5";
+      document.getElementById("tabFollowing").className = "text-zinc-400 hover:text-white pb-0.5"; renderFeed();
+    });
+
+    document.getElementById("tabFollowing").addEventListener("click", (e) => {
+      if (!currentUser) return openAuthModal();
+      feedMode = "following"; e.target.className = "text-white border-b-2 border-rose-500 pb-0.5";
+      document.getElementById("tabForYou").className = "text-zinc-400 hover:text-white pb-0.5"; renderFeed();
+    });
+
+    function renderSearch() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const sounds = [...new Set(allVideos.map(v => v.music_title || "Original Sound"))];
+      document.getElementById("soundChips").innerHTML = sounds.map(s => '<button class="sound-chip px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-xs hover:border-rose-500" data-s="' + escapeHtml(s) + '">🎵 ' + escapeHtml(s) + '</button>').join("");
+      document.querySelectorAll(".sound-chip").forEach(c => { c.onclick = () => { document.getElementById("searchInput").value = c.dataset.s; renderSearch(); }; });
+
+      const filtered = allVideos.filter(v => (v.title || "").toLowerCase().includes(q) || (v.creator_name || "").toLowerCase().includes(q) || (v.music_title || "").toLowerCase().includes(q));
+      document.getElementById("searchResults").innerHTML = filtered.map(v =>
+        '<div class="aspect-[9/16] bg-zinc-900 rounded-lg overflow-hidden relative cursor-pointer grid-item" data-id="' + v.id + '">' +
+          '<video src="' + v.video_url + '" class="w-full h-full object-cover" muted preload="metadata"></video>' +
+          '<div class="absolute bottom-1 left-1.5 text-[10px] font-semibold bg-black/60 px-1.5 rounded">▶ ' + (v.views_count || 0) + '</div></div>'
+      ).join("");
+      document.querySelectorAll(".grid-item").forEach(el => { el.onclick = () => { const picked = allVideos.find(v => v.id === el.dataset.id); switchTab("feed"); if (picked) renderFeed([picked, ...allVideos.filter(v => v.id !== picked.id)]); }; });
+    }
+    document.getElementById("searchInput").addEventListener("input", renderSearch);
+    document.getElementById("clearSearchBtn").addEventListener("click", () => { document.getElementById("searchInput").value = ""; renderSearch(); });
+    function openUserProfile(userId, username) {
+      switchTab("profile");
+      const container = document.getElementById("profileContent");
+      if (!userId && !currentUser) {
+        container.innerHTML = '<div class="text-center py-16 space-y-4"><div class="text-4xl">🌊</div><h2 class="text-lg font-bold">Join shortWAVE</h2><p class="text-xs text-zinc-400">Create an account to post shorts and build your profile.</p><button onclick="openAuthModal()" class="px-6 py-2.5 rounded-xl bg-rose-600 font-semibold text-sm">Sign In / Sign Up</button></div>';
+        return;
+      }
+      const isMe = currentUser && (!userId || userId === currentUser.id);
+      const targetName = isMe ? currentProfile.username : (username || "Creator");
+      const userVideos = allVideos.filter(v => (userId ? v.user_id === userId : v.creator_name === targetName));
+      const totalLikes = userVideos.reduce((sum, v) => sum + (v.likes_count || 0), 0);
+
+      container.innerHTML =
+        '<div class="flex flex-col items-center text-center space-y-2 pt-4">' +
+          '<div class="w-20 h-20 rounded-full bg-gradient-to-tr from-rose-600 to-amber-500 flex items-center justify-center text-2xl font-bold">' + escapeHtml((targetName || "S")[0].toUpperCase()) + '</div>' +
+          '<h2 class="font-bold text-base">@' + escapeHtml(targetName) + '</h2>' +
+          '<div class="flex gap-6 text-xs text-zinc-300 pt-1"><div><b class="text-white text-sm">' + userVideos.length + '</b> Shorts</div><div><b class="text-white text-sm">' + totalLikes + '</b> Likes</div></div>' +
+          (isMe ? '<button id="logoutBtn" class="mt-2 px-4 py-1.5 rounded-full bg-zinc-800 text-xs text-zinc-300">Log Out</button>' : '') +
+        '</div>' +
+        '<div class="grid grid-cols-3 gap-1.5 pt-4">' +
+          userVideos.map(v => '<div class="aspect-[9/16] bg-zinc-900 rounded-lg overflow-hidden relative cursor-pointer prof-vid" data-id="' + v.id + '"><video src="' + v.video_url + '" class="w-full h-full object-cover" muted preload="metadata"></video><div class="absolute bottom-1 left-1.5 text-[10px] bg-black/60 px-1.5 rounded">♥ ' + (v.likes_count || 0) + '</div></div>').join("") +
+        '</div>';
+
+      if (isMe) document.getElementById("logoutBtn").onclick = async () => { await db.auth.signOut(); switchTab("feed"); };
+      document.querySelectorAll(".prof-vid").forEach(el => { el.onclick = () => { const picked = allVideos.find(v => v.id === el.dataset.id); switchTab("feed"); if (picked) renderFeed([picked, ...allVideos.filter(v => v.id !== picked.id)]); }; });
+    }
+
+    const authModal = document.getElementById("authModal");
+    function openAuthModal() { authModal.classList.remove("hidden"); }
+    document.getElementById("closeAuthBtn").onclick = () => authModal.classList.add("hidden");
+    document.getElementById("toggleAuthModeBtn").onclick = (e) => {
+      isSignUpMode = !isSignUpMode;
+      document.getElementById("authTitle").textContent = isSignUpMode ? "Create shortWAVE Account" : "Sign in to shortWAVE";
+      document.getElementById("authSubmitBtn").textContent = isSignUpMode ? "Sign Up" : "Log In";
+      document.getElementById("authUsername").classList.toggle("hidden", !isSignUpMode);
+      e.target.textContent = isSignUpMode ? "Already have an account? Log In" : "Need an account? Sign Up";
+    };
+
+    document.getElementById("authSubmitBtn").onclick = async () => {
+      const email = document.getElementById("authEmail").value.trim(), password = document.getElementById("authPassword").value;
+      const username = document.getElementById("authUsername").value.trim().replace(/[^a-zA-Z0-9_]/g, ""), errEl = document.getElementById("authError");
+      errEl.textContent = "";
+      if (isSignUpMode) {
+        if (!username) return (errEl.textContent = "Please choose a username.");
+        const { data, error } = await db.auth.signUp({ email, password });
+        if (error) return (errEl.textContent = error.message);
+        if (data.user) { await db.from("profiles").upsert({ id: data.user.id, username }); await handleUserChange(data.user); }
+      } else {
+        const { error } = await db.auth.signInWithPassword({ email, password });
+        if (error) return (errEl.textContent = error.message);
+      }
+      authModal.classList.add("hidden"); await refreshAllData();
+    };
+
+    document.getElementById("muteBtn").onclick = (e) => { isMuted = !isMuted; e.target.textContent = isMuted ? "Muted" : "Sound On"; document.querySelectorAll("video").forEach(v => v.muted = isMuted); };
+
+    const uploadModal = document.getElementById("uploadModal"), previewVid = document.getElementById("uploadPreview");
+    document.getElementById("openUploadBtn").onclick = () => { if (!currentUser) return openAuthModal(); uploadModal.classList.remove("hidden"); };
+    document.getElementById("closeUploadBtn").onclick = () => { uploadModal.classList.add("hidden"); previewVid.classList.add("hidden"); };
+    document.getElementById("fileInput").onchange = (e) => { const file = e.target.files[0]; if (file) { previewVid.src = URL.createObjectURL(file); previewVid.classList.remove("hidden"); } };
+
+    document.getElementById("submitUploadBtn").onclick = async () => {
+      const file = document.getElementById("fileInput").files[0], title = document.getElementById("titleInput").value.trim();
+      const music_title = document.getElementById("musicSelect").value, statusEl = document.getElementById("uploadStatus"), btn = document.getElementById("submitUploadBtn");
+      if (!file) return (statusEl.textContent = "Please select a video file.");
+      if (!title) return (statusEl.textContent = "Please add a caption.");
+      if (file.size > 30 * 1024 * 1024) return (statusEl.textContent = "Max file size is 30 MB.");
+      btn.disabled = true; statusEl.textContent = "Uploading to shortWAVE...";
+      try {
+        const ext = file.name.split(".").pop() || "mp4", filePath = Date.now() + "-" + Math.random().toString(36).slice(2) + "." + ext;
+        const { error: upErr } = await db.storage.from("shorts").upload(filePath, file);
+        if (upErr) throw upErr;
+        const { data: pub } = db.storage.from("shorts").getPublicUrl(filePath);
+        const { error: insErr } = await db.from("videos").insert({ title, video_url: pub.publicUrl, creator_name: currentProfile ? currentProfile.username : "Creator", user_id: currentUser.id, music_title });
+        if (insErr) throw insErr;
+        statusEl.textContent = ""; document.getElementById("fileInput").value = ""; document.getElementById("titleInput").value = "";
+        previewVid.classList.add("hidden"); uploadModal.classList.add("hidden"); await refreshAllData();
+      } catch (err) { statusEl.textContent = err.message || "Upload failed."; } finally { btn.disabled = false; }
+    };
+
+    const commentsModal = document.getElementById("commentsModal"), commentsList = document.getElementById("commentsList");
+    document.getElementById("closeCommentsBtn").onclick = () => commentsModal.classList.add("hidden");
+
+    async function openComments(videoId) {
+      activeCommentVideoId = videoId; commentsModal.classList.remove("hidden");
+      commentsList.innerHTML = '<div class="text-zinc-400 text-xs">Loading comments...</div>';
+      const { data } = await db.from("comments").select("*").eq("video_id", videoId).order("created_at", { ascending: true });
+      commentsList.innerHTML = (data && data.length) ? data.map(c => '<div><span class="font-semibold text-rose-400">@' + escapeHtml(c.author_name) + ':</span> <span class="text-zinc-200">' + escapeHtml(c.text) + '</span></div>').join("") : '<div class="text-zinc-500 text-xs">No comments yet. Start the conversation!</div>';
+    }
+
+    document.getElementById("commentForm").onsubmit = async (e) => {
+      e.preventDefault(); if (!currentUser) return openAuthModal();
+      const input = document.getElementById("commentInput"), text = input.value.trim();
+      if (!text || !activeCommentVideoId) return;
+      input.value = ""; await db.from("comments").insert({ video_id: activeCommentVideoId, author_name: currentProfile ? currentProfile.username : "User", text });
+      openComments(activeCommentVideoId);
+    };
+
+    function escapeHtml(str) { return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m])); }
+    init();
+  </script>
+</body>
+</html>

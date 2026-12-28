@@ -298,7 +298,8 @@
     document.getElementById("searchInput").addEventListener("input", renderSearch);
     document.getElementById("clearSearchBtn").addEventListener("click", () => { document.getElementById("searchInput").value = ""; renderSearch(); });
     function openUserProfile(userId, username) {
-      switchTab("profile");
+        feedEl.classList.add("hidden"); topHeader.classList.add("hidden"); searchEl.classList.add("hidden"); profileEl.classList.remove("hidden");
+
       const container = document.getElementById("profileContent");
       if (!userId && !currentUser) {
         container.innerHTML = '<div class="text-center py-16 space-y-4"><div class="text-4xl">🌊</div><h2 class="text-lg font-bold">Join shortWAVE</h2><p class="text-xs text-zinc-400">Create an account to post shorts and build your profile.</p><button onclick="openAuthModal()" class="px-6 py-2.5 rounded-xl bg-rose-600 font-semibold text-sm">Sign In / Sign Up</button></div>';

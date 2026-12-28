@@ -114,7 +114,8 @@
 
   </div>
   <script>
-    const SUPABASE_URL = "https://supabase.co";
+    const SUPABASE_URL = "https://zmqyidpjhutcdrveudea." + "supabase.co";
+
     const SUPABASE_KEY = "sb_publishable_MM98jBnWNGHkYvaPQtcg9w_aqqxH7Sl";
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -386,6 +387,15 @@
       commentsList.innerHTML = (data && data.length) ? data.map(c => '<div><span class="font-semibold text-rose-400">@' + escapeHtml(c.author_name) + ':</span> <span class="text-zinc-200">' + escapeHtml(c.text) + '</span></div>').join("") : '<div class="text-zinc-500 text-xs">No comments yet. Start the conversation!</div>';
     }
 
+      document.getElementById("closeCommentsBtn").onclick = () => commentsModal.classList.add("hidden");
+
+    async function openComments(videoId) {
+      activeCommentVideoId = videoId; commentsModal.classList.remove("hidden");
+      commentsList.innerHTML = '<div class="text-zinc-400 text-xs">Loading comments...</div>';
+      const { data } = await db.from("comments").select("*").eq("video_id", videoId).order("created_at", { ascending: true });
+      commentsList.innerHTML = (data && data.length) ? data.map(c => '<div><span class="font-semibold text-rose-400">@' + escapeHtml(c.author_name) + ':</span> <span class="text-zinc-200">' + escapeHtml(c.text) + '</span></div>').join("") : '<div class="text-zinc-500 text-xs">No comments yet. Start the conversation!</div>';
+    }
+
     document.getElementById("commentForm").onsubmit = async (e) => {
       e.preventDefault(); if (!currentUser) return openAuthModal();
       const input = document.getElementById("commentInput"), text = input.value.trim();
@@ -399,3 +409,4 @@
   </script>
 </body>
 </html>
+

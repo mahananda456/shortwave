@@ -1,28 +1,29 @@
-<!DOCTYPE html> 
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#09090b" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>shortWAVE</title>
-    <script>
+  <script>
     document.write('<script src="https://cdn.' + 'tailwindcss.com"><\/script>');
     document.write('<script src="https://cdn.' + 'jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script>');
   </script>
-
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body { margin: 0; padding: 0; background: #09090b; color: #fff; height: 100%; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; }
-    .feed { height: calc(100dvh - 56px); overflow-y: scroll; scroll-snap-type: y mandatory; scroll-behavior: smooth; scrollbar-width: none; }
+    html, body { margin: 0; padding: 0; background: #09090b; color: #fff; height: 100dvh; width: 100%; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; }
+    #appShell { position: relative; width: 100%; max-width: 440px; height: 100dvh; margin: 0 auto; background: #000; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.8); }
+    .feed { flex: 1; height: calc(100dvh - 56px); overflow-y: scroll; scroll-snap-type: y mandatory; scroll-behavior: smooth; scrollbar-width: none; }
     .feed::-webkit-scrollbar { display: none; }
-    .slide { height: calc(100dvh - 56px); width: 100%; scroll-snap-align: start; scroll-snap-stop: always; position: relative; display: flex; align-items: center; justify-content: center; background: #000; }
+    .slide { height: calc(100dvh - 56px); width: 100%; scroll-snap-align: start; scroll-snap-stop: always; position: relative; display: flex; align-items: center; justify-content: center; background: #000; overflow: hidden; }
+    .slide video { width: 100%; height: 100%; object-fit: cover; }
     @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
     .spin-disc { animation: spinSlow 6s linear infinite; }
   </style>
 </head>
 <body>
-  <div class="mx-auto relative h-[100dvh] w-full max-w-[440px] bg-black shadow-2xl overflow-hidden flex flex-col">
+  <div id="appShell">
 
     <header id="topHeader" class="absolute top-0 inset-x-0 z-20 flex items-center justify-between px-4 pt-3 pb-6 bg-gradient-to-b from-black/85 to-transparent pointer-events-none">
       <div class="font-extrabold text-lg tracking-tight pointer-events-auto flex items-center gap-0.5">
@@ -36,7 +37,6 @@
     </header>
 
     <main id="feedView" class="feed flex-1"></main>
-
     <section id="searchView" class="hidden flex-1 overflow-y-auto p-4 pb-20 space-y-4 bg-zinc-950">
       <div class="flex items-center gap-2">
         <input id="searchInput" type="text" placeholder="Search @creators, captions, #tags, or music..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-sm outline-none focus:border-rose-500" />
@@ -52,6 +52,7 @@
     <section id="profileView" class="hidden flex-1 overflow-y-auto p-4 pb-20 space-y-5 bg-zinc-950">
       <div id="profileContent"></div>
     </section>
+
     <nav class="h-[56px] bg-zinc-950 border-t border-zinc-900 flex items-center justify-around px-2 z-30 shrink-0">
       <button data-nav="feed" class="nav-btn flex flex-col items-center text-white text-[11px] font-medium gap-0.5"><span class="text-base">🏠</span><span>Home</span></button>
       <button data-nav="search" class="nav-btn flex flex-col items-center text-zinc-400 text-[11px] font-medium gap-0.5"><span class="text-base">🔍</span><span>Discover</span></button>
@@ -61,12 +62,13 @@
     </nav>
 
     <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="w-full max-w-[380px] bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+      <div class="w-full max-w-[380px] bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-3.5">
         <div class="flex items-center justify-between">
           <h2 id="authTitle" class="font-bold text-base">Sign in to shortWAVE</h2>
           <button id="closeAuthBtn" class="text-zinc-400 hover:text-white text-sm">Close</button>
         </div>
         <input id="authUsername" type="text" maxlength="20" placeholder="Choose @username (for Sign Up)" class="hidden w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm outline-none focus:border-rose-500" />
+        <input id="authUpi" type="text" maxlength="50" placeholder="Your UPI ID to receive tips (e.g. name@okicici)" class="hidden w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm outline-none focus:border-emerald-500" />
         <input id="authEmail" type="email" placeholder="Email address" class="w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm outline-none focus:border-rose-500" />
         <input id="authPassword" type="password" placeholder="Password (min 6 chars)" class="w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm outline-none focus:border-rose-500" />
         <div id="authError" class="text-xs text-rose-400 min-h-[16px]"></div>
@@ -74,6 +76,7 @@
         <button id="toggleAuthModeBtn" class="w-full text-xs text-zinc-400 hover:text-white">Need an account? Sign Up</button>
       </div>
     </div>
+
     <div id="uploadModal" class="hidden fixed inset-0 z-40 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="w-full max-w-[400px] bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-3.5 max-h-[90dvh] overflow-y-auto">
         <div class="flex items-center justify-between">
@@ -98,6 +101,33 @@
       </div>
     </div>
 
+    <div id="tipModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-[360px] bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4 text-center">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-base text-emerald-400">Tip <span id="tipCreatorName">@Creator</span></h2>
+          <button id="closeTipBtn" class="text-zinc-400 hover:text-white text-sm">Close</button>
+        </div>
+        <p class="text-xs text-zinc-400">Select an amount (₹1 – ₹5) to support directly via UPI</p>
+        <div class="grid grid-cols-5 gap-2">
+          <button data-amt="1" class="tip-amt-btn py-2 rounded-xl bg-emerald-600 text-white font-bold text-sm border border-emerald-400">₹1</button>
+          <button data-amt="2" class="tip-amt-btn py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-sm border border-zinc-700">₹2</button>
+          <button data-amt="3" class="tip-amt-btn py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-sm border border-zinc-700">₹3</button>
+          <button data-amt="4" class="tip-amt-btn py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-sm border border-zinc-700">₹4</button>
+          <button data-amt="5" class="tip-amt-btn py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-sm border border-zinc-700">₹5</button>
+        </div>
+        <div id="tipQrBox" class="bg-white p-3 rounded-2xl mx-auto w-44 h-44 flex items-center justify-center">
+          <img id="tipQrImg" alt="UPI QR Code" class="w-full h-full object-contain" />
+        </div>
+        <div id="tipUpiLabel" class="text-xs text-zinc-300 font-mono bg-zinc-950 py-1.5 px-3 rounded-lg border border-zinc-800 truncate"></div>
+        <div id="tipNoUpiMsg" class="hidden text-xs text-amber-400 bg-amber-950/40 border border-amber-800/50 p-2.5 rounded-xl">This creator hasn't added a UPI ID yet.</div>
+        <div id="tipActionBtns" class="flex gap-2">
+          <a id="tipPayLink" href="#" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm text-white text-center">Pay ₹1 via UPI App</a>
+          <button id="copyUpiBtn" class="px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium">Copy ID</button>
+        </div>
+        <button id="confirmTipSentBtn" class="w-full py-2 rounded-xl bg-zinc-800/80 hover:bg-zinc-700 text-xs text-emerald-300 font-medium">I've Completed the Payment ✓</button>
+      </div>
+    </div>
+
     <div id="commentsModal" class="hidden fixed inset-0 z-40 bg-black/70 flex items-end justify-center">
       <div class="w-full max-w-[440px] h-[65dvh] bg-zinc-900 border-t border-zinc-800 rounded-t-2xl flex flex-col">
         <div class="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
@@ -115,14 +145,13 @@
   </div>
   <script>
     const SUPABASE_URL = "https://zmqyidpjhutcdrveudea." + "supabase.co";
-
     const SUPABASE_KEY = "sb_publishable_MM98jBnWNGHkYvaPQtcg9w_aqqxH7Sl";
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     let currentUser = null, currentProfile = null, allVideos = [];
-
-    let likedIds = new Set(), followingIds = new Set();
+    let profileMap = new Map(), followingIds = new Set();
     let feedMode = "foryou", isMuted = true, isSignUpMode = false, activeCommentVideoId = null;
+    let activeTipVideo = null, selectedTipAmt = 1;
     const viewedSession = new Set();
 
     const feedEl = document.getElementById("feedView");
@@ -148,16 +177,17 @@
         }
         currentProfile = prof;
         document.getElementById("navProfileLabel").textContent = "@" + prof.username;
-        const { data: likes } = await db.from("likes").select("video_id").eq("user_id", user.id);
-        likedIds = new Set((likes || []).map(l => l.video_id));
         const { data: follows } = await db.from("follows").select("following_id").eq("follower_id", user.id);
         followingIds = new Set((follows || []).map(f => f.following_id));
       } else {
-        currentProfile = null; likedIds.clear(); followingIds.clear();
+        currentProfile = null; followingIds.clear();
         document.getElementById("navProfileLabel").textContent = "Sign In";
       }
     }
+
     async function refreshAllData() {
+      const { data: profs } = await db.from("profiles").select("id, username, upi_id");
+      profileMap = new Map((profs || []).map(p => [p.id, p]));
       const { data, error } = await db.from("videos").select("*").order("created_at", { ascending: false }).limit(50);
       if (error) { feedEl.innerHTML = '<div class="slide p-6 text-center text-rose-400 text-sm">' + error.message + '</div>'; return; }
       allVideos = data || [];
@@ -175,7 +205,9 @@
             const item = allVideos.find(v => v.id === vidId);
             if (item) {
               const nextViews = (item.views_count || 0) + 1; item.views_count = nextViews;
-              db.from("videos").update({ views_count: nextViews }).eq("id", vidId);
+              const viewLabel = entry.target.querySelector(".view-count");
+              if (viewLabel) viewLabel.textContent = nextViews + " views";
+              db.from("videos").update({ views_count: nextViews }).eq("id", vidId).then(() => {});
               db.from("views").insert({ video_id: vidId }).then(() => {});
             }
           }
@@ -193,27 +225,26 @@
       feedEl.innerHTML = "";
       list.forEach((item) => {
         const isOwner = currentUser && item.user_id === currentUser.id;
-        const isLiked = likedIds.has(item.id);
         const isFollowing = item.user_id && followingIds.has(item.user_id);
         const creator = escapeHtml(item.creator_name || "Creator"), title = escapeHtml(item.title), music = escapeHtml(item.music_title || "Original Sound");
         const followHtml = (item.user_id && !isOwner) ? '<button class="follow-btn px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ' + (isFollowing ? 'border-zinc-500 text-zinc-300' : 'border-rose-500 bg-rose-600 text-white') + '">' + (isFollowing ? 'Following' : 'Follow') + '</button>' : '';
-        const deleteHtml = isOwner ? '<button class="delete-btn flex flex-col items-center gap-0.5"><span class="w-9 h-9 rounded-full bg-rose-600/85 flex items-center justify-center text-xs">🗑️</span></button>' : '';
+        const deleteHtml = isOwner ? '<button class="delete-btn flex flex-col items-center gap-0.5" title="Delete Short"><span class="w-10 h-10 rounded-full bg-rose-600/90 flex items-center justify-center text-sm shadow">🗑️</span><span class="text-[10px] font-medium text-rose-300">Delete</span></button>' : '';
         const slide = document.createElement("section");
         slide.className = "slide"; slide.dataset.id = item.id;
         slide.innerHTML =
           '<video src="' + item.video_url + '" class="h-full w-full object-cover" loop playsinline muted preload="metadata"></video>' +
           '<div class="pause-indicator hidden absolute inset-0 flex items-center justify-center pointer-events-none"><span class="w-14 h-14 rounded-full bg-black/50 flex items-center justify-center text-2xl">▶</span></div>' +
-          '<div class="absolute inset-x-0 bottom-0 p-4 pt-16 bg-gradient-to-t from-black/95 via-black/40 to-transparent flex items-end justify-between gap-3">' +
-            '<div class="space-y-2 max-w-[76%]">' +
+          '<div class="absolute inset-x-0 bottom-0 p-4 pt-16 bg-gradient-to-t from-black/95 via-black/45 to-transparent flex items-end justify-between gap-3">' +
+            '<div class="space-y-1.5 max-w-[75%]">' +
               '<div class="flex items-center gap-2"><button class="creator-link font-bold text-sm hover:underline">@' + creator + '</button>' + followHtml + '</div>' +
               '<p class="text-sm leading-snug break-words">' + title + '</p>' +
+              '<div class="flex items-center gap-2 text-[11px] text-zinc-300"><span class="view-count font-semibold text-white">▶ ' + (item.views_count || 0) + ' views</span><span>•</span><span class="text-emerald-400 font-semibold">₹' + (item.tips_count || 0) + ' tipped</span></div>' +
               '<button class="music-pill flex items-center gap-1.5 text-xs text-zinc-200 bg-white/10 px-2.5 py-1 rounded-full max-w-full truncate"><span>🎵</span><span class="truncate">' + music + '</span></button>' +
             '</div>' +
-            '<div class="flex flex-col items-center gap-3.5 pb-1">' +
-              '<button class="like-btn flex flex-col items-center gap-0.5"><span class="w-10 h-10 rounded-full bg-white/15 backdrop-blur flex items-center justify-center text-lg ' + (isLiked ? 'text-rose-500' : 'text-white') + '">♥</span><span class="like-count text-[11px] font-medium">' + (item.likes_count || 0) + '</span></button>' +
-              '<button class="comment-btn flex flex-col items-center gap-0.5"><span class="w-10 h-10 rounded-full bg-white/15 backdrop-blur flex items-center justify-center text-base">💬</span><span class="text-[11px] font-medium">Chat</span></button>' +
-              '<button class="share-btn flex flex-col items-center gap-0.5"><span class="w-10 h-10 rounded-full bg-white/15 backdrop-blur flex items-center justify-center text-base">↗️</span><span class="text-[11px] font-medium">Share</span></button>' +
-              '<button class="report-btn flex flex-col items-center gap-0.5" title="Report"><span class="w-9 h-9 rounded-full bg-white/10 backdrop-blur flex items-center justify-center text-xs">🚩</span></button>' +
+            '<div class="flex flex-col items-center gap-3 pb-1">' +
+              '<button class="tip-btn flex flex-col items-center gap-0.5"><span class="w-11 h-11 rounded-full bg-emerald-600 hover:bg-emerald-500 flex items-center justify-center text-lg font-extrabold text-white shadow-lg">₹</span><span class="tip-count text-[11px] font-semibold text-emerald-300">Tip ₹1-5</span></button>' +
+              '<button class="comment-btn flex flex-col items-center gap-0.5"><span class="w-10 h-10 rounded-full bg-white/15 backdrop-blur flex items-center justify-center text-base">💬</span><span class="text-[10px] font-medium">Chat</span></button>' +
+              '<button class="share-btn flex flex-col items-center gap-0.5"><span class="w-10 h-10 rounded-full bg-white/15 backdrop-blur flex items-center justify-center text-base">↗️</span><span class="text-[10px] font-medium">Share</span></button>' +
               deleteHtml +
               '<div class="w-9 h-9 rounded-full bg-zinc-800 border-2 border-zinc-600 flex items-center justify-center text-xs spin-disc">💿</div>' +
             '</div>' +
@@ -224,16 +255,7 @@
         vid.addEventListener("click", () => { if (vid.paused) { vid.play(); pauseIcon.classList.add("hidden"); } else { vid.pause(); pauseIcon.classList.remove("hidden"); } });
         vid.addEventListener("timeupdate", () => { if (vid.duration) fill.style.width = ((vid.currentTime / vid.duration) * 100) + "%"; });
         slide.querySelector(".progress-track").addEventListener("click", (e) => { const rect = e.currentTarget.getBoundingClientRect(); vid.currentTime = ((e.clientX - rect.left) / rect.width) * vid.duration; });
-        slide.querySelector(".like-btn").addEventListener("click", async (e) => {
-          if (!currentUser) return openAuthModal();
-          const btn = e.currentTarget, currentlyLiked = likedIds.has(item.id);
-          const nextLikes = Math.max(0, (item.likes_count || 0) + (currentlyLiked ? -1 : 1));
-          item.likes_count = nextLikes; btn.querySelector(".like-count").textContent = nextLikes;
-          const heart = btn.querySelector("span");
-          if (currentlyLiked) { likedIds.delete(item.id); heart.classList.remove("text-rose-500"); await db.from("likes").delete().match({ user_id: currentUser.id, video_id: item.id }); }
-          else { likedIds.add(item.id); heart.classList.add("text-rose-500"); await db.from("likes").insert({ user_id: currentUser.id, video_id: item.id }); }
-          await db.from("videos").update({ likes_count: nextLikes }).eq("id", item.id);
-        });
+        slide.querySelector(".tip-btn").addEventListener("click", () => openTipModal(item));
 
         const followBtn = slide.querySelector(".follow-btn");
         if (followBtn) followBtn.addEventListener("click", async () => {
@@ -247,7 +269,6 @@
         slide.querySelector(".creator-link").addEventListener("click", () => openUserProfile(item.user_id, item.creator_name));
         slide.querySelector(".comment-btn").addEventListener("click", () => openComments(item.id));
         slide.querySelector(".share-btn").addEventListener("click", () => { if (navigator.clipboard) navigator.clipboard.writeText(window.location.href); alert("shortWAVE link copied!"); });
-        slide.querySelector(".report-btn").addEventListener("click", () => alert("Thanks for keeping shortWAVE safe. Flagged for review."));
 
         const delBtn = slide.querySelector(".delete-btn");
         if (delBtn) delBtn.addEventListener("click", async () => {
@@ -260,9 +281,64 @@
         feedEl.appendChild(slide); observer.observe(slide);
       });
     }
+    const tipModal = document.getElementById("tipModal");
+    function openTipModal(videoItem) {
+      activeTipVideo = videoItem;
+      selectedTipAmt = 1;
+      const creatorProf = profileMap.get(videoItem.user_id);
+      const upiId = creatorProf && creatorProf.upi_id ? creatorProf.upi_id.trim() : "";
+      document.getElementById("tipCreatorName").textContent = "@" + (videoItem.creator_name || "Creator");
+      const hasUpi = Boolean(upiId);
+      document.getElementById("tipQrBox").classList.toggle("hidden", !hasUpi);
+      document.getElementById("tipUpiLabel").classList.toggle("hidden", !hasUpi);
+      document.getElementById("tipActionBtns").classList.toggle("hidden", !hasUpi);
+      document.getElementById("tipNoUpiMsg").classList.toggle("hidden", hasUpi);
+      if (hasUpi) updateTipQr(upiId, videoItem.creator_name || "Creator", 1);
+      tipModal.classList.remove("hidden");
+    }
+
+    function updateTipQr(upiId, creatorName, amt) {
+      selectedTipAmt = amt;
+      document.querySelectorAll(".tip-amt-btn").forEach(b => {
+        const active = Number(b.dataset.amt) === amt;
+        b.className = active
+          ? "tip-amt-btn py-2 rounded-xl bg-emerald-600 text-white font-bold text-sm border border-emerald-400"
+          : "tip-amt-btn py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-sm border border-zinc-700";
+      });
+      const upiUrl = "upi://pay?pa=" + encodeURIComponent(upiId) + "&pn=" + encodeURIComponent(creatorName) + "&am=" + amt + "&cu=INR&tn=" + encodeURIComponent("shortWAVE Tip");
+      const qrApi = "https://qrserver.com" + encodeURIComponent(upiUrl);
+      document.getElementById("tipQrImg").src = qrApi;
+      document.getElementById("tipUpiLabel").textContent = "UPI ID: " + upiId;
+      const payLink = document.getElementById("tipPayLink");
+      payLink.href = upiUrl;
+      payLink.textContent = "Pay ₹" + amt + " via UPI App";
+      document.getElementById("copyUpiBtn").onclick = () => { if (navigator.clipboard) navigator.clipboard.writeText(upiId); alert("Copied UPI ID: " + upiId); };
+    }
+
+    document.querySelectorAll(".tip-amt-btn").forEach(btn => {
+      btn.onclick = () => {
+        if (!activeTipVideo) return;
+        const prof = profileMap.get(activeTipVideo.user_id);
+        if (prof && prof.upi_id) updateTipQr(prof.upi_id.trim(), activeTipVideo.creator_name || "Creator", Number(btn.dataset.amt));
+      };
+    });
+
+    document.getElementById("closeTipBtn").onclick = () => tipModal.classList.add("hidden");
+    document.getElementById("confirmTipSentBtn").onclick = async () => {
+      if (!activeTipVideo) return;
+      const nextTips = (activeTipVideo.tips_count || 0) + selectedTipAmt;
+      activeTipVideo.tips_count = nextTips;
+      await db.from("videos").update({ tips_count: nextTips }).eq("id", activeTipVideo.id);
+      tipModal.classList.add("hidden");
+      renderFeed();
+      alert("Thank you! ₹" + selectedTipAmt + " tip recorded for @" + (activeTipVideo.creator_name || "Creator") + "!");
+    };
+
     function switchTab(tab) {
-      feedEl.classList.toggle("hidden", tab !== "feed"); topHeader.classList.toggle("hidden", tab !== "feed");
-      searchEl.classList.toggle("hidden", tab !== "search"); profileEl.classList.toggle("hidden", tab !== "profile");
+      feedEl.classList.toggle("hidden", tab !== "feed");
+      topHeader.classList.toggle("hidden", tab !== "feed");
+      searchEl.classList.toggle("hidden", tab !== "search");
+      profileEl.classList.toggle("hidden", tab !== "profile");
       document.querySelectorAll("video").forEach(v => { if (tab !== "feed") v.pause(); });
       if (tab === "profile") openUserProfile(currentUser ? currentUser.id : null, currentProfile ? currentProfile.username : null);
     }
@@ -297,34 +373,43 @@
     }
     document.getElementById("searchInput").addEventListener("input", renderSearch);
     document.getElementById("clearSearchBtn").addEventListener("click", () => { document.getElementById("searchInput").value = ""; renderSearch(); });
-    function openUserProfile(userId, username) {
-        feedEl.classList.add("hidden"); topHeader.classList.add("hidden"); searchEl.classList.add("hidden"); profileEl.classList.remove("hidden");
 
+    function openUserProfile(userId, username) {
+      feedEl.classList.add("hidden"); topHeader.classList.add("hidden"); searchEl.classList.add("hidden"); profileEl.classList.remove("hidden");
       const container = document.getElementById("profileContent");
       if (!userId && !currentUser) {
-        container.innerHTML = '<div class="text-center py-16 space-y-4"><div class="text-4xl">🌊</div><h2 class="text-lg font-bold">Join shortWAVE</h2><p class="text-xs text-zinc-400">Create an account to post shorts and build your profile.</p><button onclick="openAuthModal()" class="px-6 py-2.5 rounded-xl bg-rose-600 font-semibold text-sm">Sign In / Sign Up</button></div>';
+        container.innerHTML = '<div class="text-center py-16 space-y-4"><div class="text-4xl">🌊</div><h2 class="text-lg font-bold">Join shortWAVE</h2><p class="text-xs text-zinc-400">Create an account to post shorts, add your UPI ID, and earn ₹1-₹5 tips.</p><button onclick="openAuthModal()" class="px-6 py-2.5 rounded-xl bg-rose-600 font-semibold text-sm">Sign In / Sign Up</button></div>';
         return;
       }
       const isMe = currentUser && (!userId || userId === currentUser.id);
       const targetName = isMe ? currentProfile.username : (username || "Creator");
       const userVideos = allVideos.filter(v => (userId ? v.user_id === userId : v.creator_name === targetName));
-      const totalLikes = userVideos.reduce((sum, v) => sum + (v.likes_count || 0), 0);
+      const totalViews = userVideos.reduce((sum, v) => sum + (v.views_count || 0), 0);
+      const totalTips = userVideos.reduce((sum, v) => sum + (v.tips_count || 0), 0);
 
       container.innerHTML =
         '<div class="flex flex-col items-center text-center space-y-2 pt-4">' +
-          '<div class="w-20 h-20 rounded-full bg-gradient-to-tr from-rose-600 to-amber-500 flex items-center justify-center text-2xl font-bold">' + escapeHtml((targetName || "S")[0].toUpperCase()) + '</div>' +
+          '<div class="w-20 h-20 rounded-full bg-gradient-to-tr from-rose-600 to-emerald-500 flex items-center justify-center text-2xl font-bold">' + escapeHtml((targetName || "S")[0].toUpperCase()) + '</div>' +
           '<h2 class="font-bold text-base">@' + escapeHtml(targetName) + '</h2>' +
-          '<div class="flex gap-6 text-xs text-zinc-300 pt-1"><div><b class="text-white text-sm">' + userVideos.length + '</b> Shorts</div><div><b class="text-white text-sm">' + totalLikes + '</b> Likes</div></div>' +
-          (isMe ? '<button id="logoutBtn" class="mt-2 px-4 py-1.5 rounded-full bg-zinc-800 text-xs text-zinc-300">Log Out</button>' : '') +
+          '<div class="flex gap-5 text-xs text-zinc-300 pt-1"><div><b class="text-white text-sm">' + userVideos.length + '</b> Shorts</div><div><b class="text-white text-sm">' + totalViews + '</b> Views</div><div><b class="text-emerald-400 text-sm">₹' + totalTips + '</b> Tips</div></div>' +
+          (isMe ? '<div class="w-full max-w-xs pt-2 space-y-2"><div class="flex gap-1.5"><input id="profileUpiInput" type="text" value="' + escapeHtml(currentProfile.upi_id || "") + '" placeholder="Your UPI ID (e.g. name@okicici)" class="flex-1 px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs outline-none focus:border-emerald-500" /><button id="saveUpiBtn" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-xs font-semibold">Save UPI</button></div><button id="logoutBtn" class="px-4 py-1.5 rounded-full bg-zinc-800 text-xs text-zinc-300">Log Out</button></div>' : '') +
         '</div>' +
         '<div class="grid grid-cols-3 gap-1.5 pt-4">' +
-          userVideos.map(v => '<div class="aspect-[9/16] bg-zinc-900 rounded-lg overflow-hidden relative cursor-pointer prof-vid" data-id="' + v.id + '"><video src="' + v.video_url + '" class="w-full h-full object-cover" muted preload="metadata"></video><div class="absolute bottom-1 left-1.5 text-[10px] bg-black/60 px-1.5 rounded">♥ ' + (v.likes_count || 0) + '</div></div>').join("") +
+          userVideos.map(v => '<div class="aspect-[9/16] bg-zinc-900 rounded-lg overflow-hidden relative cursor-pointer prof-vid" data-id="' + v.id + '"><video src="' + v.video_url + '" class="w-full h-full object-cover" muted preload="metadata"></video><div class="absolute bottom-1 left-1.5 text-[10px] bg-black/60 px-1.5 rounded">▶ ' + (v.views_count || 0) + ' • ₹' + (v.tips_count || 0) + '</div></div>').join("") +
         '</div>';
 
-      if (isMe) document.getElementById("logoutBtn").onclick = async () => { await db.auth.signOut(); switchTab("feed"); };
+      if (isMe) {
+        document.getElementById("saveUpiBtn").onclick = async () => {
+          const newUpi = document.getElementById("profileUpiInput").value.trim();
+          await db.from("profiles").update({ upi_id: newUpi }).eq("id", currentUser.id);
+          currentProfile.upi_id = newUpi;
+          profileMap.set(currentUser.id, currentProfile);
+          alert("UPI ID saved! Viewers can now scan & pay ₹1-₹5 directly to " + newUpi);
+        };
+        document.getElementById("logoutBtn").onclick = async () => { await db.auth.signOut(); switchTab("feed"); };
+      }
       document.querySelectorAll(".prof-vid").forEach(el => { el.onclick = () => { const picked = allVideos.find(v => v.id === el.dataset.id); switchTab("feed"); if (picked) renderFeed([picked, ...allVideos.filter(v => v.id !== picked.id)]); }; });
     }
-
     const authModal = document.getElementById("authModal");
     function openAuthModal() { authModal.classList.remove("hidden"); }
     document.getElementById("closeAuthBtn").onclick = () => authModal.classList.add("hidden");
@@ -333,18 +418,20 @@
       document.getElementById("authTitle").textContent = isSignUpMode ? "Create shortWAVE Account" : "Sign in to shortWAVE";
       document.getElementById("authSubmitBtn").textContent = isSignUpMode ? "Sign Up" : "Log In";
       document.getElementById("authUsername").classList.toggle("hidden", !isSignUpMode);
+      document.getElementById("authUpi").classList.toggle("hidden", !isSignUpMode);
       e.target.textContent = isSignUpMode ? "Already have an account? Log In" : "Need an account? Sign Up";
     };
 
     document.getElementById("authSubmitBtn").onclick = async () => {
       const email = document.getElementById("authEmail").value.trim(), password = document.getElementById("authPassword").value;
-      const username = document.getElementById("authUsername").value.trim().replace(/[^a-zA-Z0-9_]/g, ""), errEl = document.getElementById("authError");
+      const username = document.getElementById("authUsername").value.trim().replace(/[^a-zA-Z0-9_]/g, "");
+      const upi_id = document.getElementById("authUpi").value.trim(), errEl = document.getElementById("authError");
       errEl.textContent = "";
       if (isSignUpMode) {
         if (!username) return (errEl.textContent = "Please choose a username.");
         const { data, error } = await db.auth.signUp({ email, password });
         if (error) return (errEl.textContent = error.message);
-        if (data.user) { await db.from("profiles").upsert({ id: data.user.id, username }); await handleUserChange(data.user); }
+        if (data.user) { await db.from("profiles").upsert({ id: data.user.id, username, upi_id }); await handleUserChange(data.user); }
       } else {
         const { error } = await db.auth.signInWithPassword({ email, password });
         if (error) return (errEl.textContent = error.message);
@@ -388,15 +475,6 @@
       commentsList.innerHTML = (data && data.length) ? data.map(c => '<div><span class="font-semibold text-rose-400">@' + escapeHtml(c.author_name) + ':</span> <span class="text-zinc-200">' + escapeHtml(c.text) + '</span></div>').join("") : '<div class="text-zinc-500 text-xs">No comments yet. Start the conversation!</div>';
     }
 
-      document.getElementById("closeCommentsBtn").onclick = () => commentsModal.classList.add("hidden");
-
-    async function openComments(videoId) {
-      activeCommentVideoId = videoId; commentsModal.classList.remove("hidden");
-      commentsList.innerHTML = '<div class="text-zinc-400 text-xs">Loading comments...</div>';
-      const { data } = await db.from("comments").select("*").eq("video_id", videoId).order("created_at", { ascending: true });
-      commentsList.innerHTML = (data && data.length) ? data.map(c => '<div><span class="font-semibold text-rose-400">@' + escapeHtml(c.author_name) + ':</span> <span class="text-zinc-200">' + escapeHtml(c.text) + '</span></div>').join("") : '<div class="text-zinc-500 text-xs">No comments yet. Start the conversation!</div>';
-    }
-
     document.getElementById("commentForm").onsubmit = async (e) => {
       e.preventDefault(); if (!currentUser) return openAuthModal();
       const input = document.getElementById("commentInput"), text = input.value.trim();
@@ -410,4 +488,3 @@
   </script>
 </body>
 </html>
-
